@@ -1,0 +1,67 @@
+### Try the API from IntelliJ: open this file and click the green arrows, top to bottom.
+### Needs the app running on localhost:8080 (see README).
+
+### Register
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{ "email": "alice@example.com", "displayName": "Alice", "password": "correct-horse-battery" }
+
+> {% client.global.set("token", response.body.token); %}
+
+### Log in (if Alice already exists)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "alice@example.com", "password": "correct-horse-battery" }
+
+> {% client.global.set("token", response.body.token); %}
+
+### Create a workspace
+POST http://localhost:8080/api/workspaces
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Platform team" }
+
+> {% client.global.set("workspaceId", response.body.id); %}
+
+### Create a board (gets To do / In progress / Done columns)
+POST http://localhost:8080/api/workspaces/{{workspaceId}}/boards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Sprint 1" }
+
+> {%
+  client.global.set("boardId", response.body.id);
+  client.global.set("todoId", response.body.columns[0].id);
+  client.global.set("doingId", response.body.columns[1].id);
+%}
+
+### Add a card
+POST http://localhost:8080/api/boards/{{boardId}}/cards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "columnId": "{{todoId}}", "title": "Set up CI", "description": "GitHub Actions + Testcontainers" }
+
+> {%
+  client.global.set("cardId", response.body.id);
+  client.global.set("cardVersion", response.body.version);
+%}
+
+### Move it to "In progress" (send the version you last saw)
+POST http://localhost:8080/api/cards/{{cardId}}/move
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "columnId": "{{doingId}}", "index": 0, "version": {{cardVersion}} }
+
+### Load the whole board
+GET http://localhost:8080/api/boards/{{boardId}}
+Authorization: Bearer {{token}}
+
+### Activity log
+GET http://localhost:8080/api/boards/{{boardId}}/activity
+Authorization: Bearer {{token}}
