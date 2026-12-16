@@ -43,6 +43,9 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
 }
 
 // Only the executable Spring Boot jar is needed (keeps the Docker build simple).
