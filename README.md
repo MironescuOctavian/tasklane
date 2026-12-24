@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/MironescuOctavian/tasklane/actions/workflows/ci.yml/badge.svg)](https://github.com/MironescuOctavian/tasklane/actions/workflows/ci.yml)
 
-> 🚧 **Work in progress.** The backend works and is tested. There is no front end or public demo yet;
-> see the [roadmap](#roadmap) for what comes next.
+> 🚧 **Work in progress.** The backend works and is tested. The front end is a first version, and there
+> is no public demo yet; see the [roadmap](#roadmap) for what comes next.
 
-A backend for **real-time team Kanban boards**. Teams share workspaces, members get roles, and
+**Real-time team Kanban boards.** Teams share workspaces, members get roles, and
 everyone looking at a board sees cards appear and move live, without refreshing.
 
-Built with **Java 25, Spring Boot 4, PostgreSQL, Flyway, Spring Security (JWT) and WebSockets (STOMP)**,
+The backend is built with **Java 25, Spring Boot 4, PostgreSQL, Flyway, Spring Security (JWT) and WebSockets (STOMP)**,
 tested against a real database with **Testcontainers**, packaged with **Docker**, and checked by
-**GitHub Actions** on every push.
+**GitHub Actions** on every push. The front end is **React + TypeScript**.
 
 ## Features
 
@@ -27,7 +27,7 @@ tested against a real database with **Testcontainers**, packaged with **Docker**
 
 ```mermaid
 flowchart LR
-    Client["Web client<br/>(SolidJS, planned)"]
+    Client["Web client<br/>(React)"]
     subgraph API["Spring Boot API"]
         REST["REST controllers"]
         SVC["Services<br/>+ AccessGuard"]
@@ -74,7 +74,18 @@ docker compose up db
 ./gradlew bootRun
 ```
 
-Then open **http://localhost:8080/swagger-ui.html**, or open [`http/tasklane.http`](http/tasklane.http)
+To use the web app, keep the backend running and start the front end (needs Node.js 24+):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open **http://localhost:5173** and create an account. Open the same board in two windows to see
+the live updates.
+
+To explore the API instead, open **http://localhost:8080/swagger-ui.html**, or open [`http/tasklane.http`](http/tasklane.http)
 in IntelliJ and run the requests top to bottom (register → workspace → board → card → move).
 
 | Environment variable | Default | Purpose |
@@ -97,6 +108,17 @@ in IntelliJ and run the requests top to bottom (register → workspace → board
 
 Integration tests are skipped when Docker isn't running and always run in CI.
 
+The front end's card-moving logic has its own unit tests: `cd frontend && npm test`.
+
+## Front end
+
+In [`frontend/`](frontend): React, TypeScript, Vite, TanStack Query, dnd-kit, STOMP.js and Tailwind CSS.
+
+- Moved cards appear in their new place **immediately**, and go back if the server rejects the move
+- When the WebSocket reports a change, the board is reloaded from the REST API, so there is one source of truth
+- After a lost connection it reconnects and reloads, so missed changes still show up
+- Cards can be dragged with a mouse, by touch or with the keyboard
+
 ## API overview
 
 | Method | Path | Role needed |
@@ -118,7 +140,8 @@ Integration tests are skipped when Docker isn't running and always run in CI.
 
 ## Roadmap
 
-- [ ] SolidJS front end with drag and drop, using the live updates
+- [x] React front end: log in, boards, drag and drop, live updates
+- [ ] Front end: edit, assign and delete cards, add columns, manage members, activity feed
 - [ ] Card comments with `@mentions` and notifications
 - [ ] File attachments stored in S3-compatible storage (Cloudflare R2), using pre-signed URLs
 - [ ] Email invitations for people without an account
