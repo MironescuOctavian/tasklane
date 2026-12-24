@@ -1,6 +1,7 @@
 package com.octavianmironescu.tasklane.board;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 
@@ -26,6 +27,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 
 class BoardFlowIntegrationTest extends IntegrationTest {
 
@@ -56,6 +58,14 @@ class BoardFlowIntegrationTest extends IntegrationTest {
         String cardsUri = "/api/boards/" + board.id() + "/cards";
         CardResponse card = call(bob, POST, cardsUri, new CreateCardRequest(todo, "Write tests", null),
                 HttpStatus.CREATED, CardResponse.class);
+
+        // An outsider gets the same answer for a real card as for one that doesn't exist.
+        AuthResponse dave = register("Dave");
+        for (UUID cardId : List.of(card.id(), UUID.randomUUID())) {
+            ProblemDetail problem = call(dave, DELETE, "/api/cards/" + cardId, null,
+                    HttpStatus.NOT_FOUND, ProblemDetail.class);
+            assertThat(problem.getDetail()).isEqualTo("Card not found");
+        }
 
         // Viewers can read but not change anything.
         send(carol, POST, cardsUri, new CreateCardRequest(todo, "Sneaky", null)).expectStatus().isForbidden();
@@ -117,6 +127,11 @@ class BoardFlowIntegrationTest extends IntegrationTest {
 
         http.post().uri("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .body(new RegisterRequest("not-an-email", "X", "short"))
+                .exchange().expectStatus().isBadRequest();
+
+        // 37 characters but 74 bytes, over BCrypt's limit of 72 bytes.
+        http.post().uri("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .body(new RegisterRequest("long-password@example.com", "X", "ș".repeat(37)))
                 .exchange().expectStatus().isBadRequest();
 
         http.post().uri("/api/auth/login").contentType(MediaType.APPLICATION_JSON)

@@ -63,7 +63,7 @@ public class CardService {
     @Transactional
     public CardResponse update(UUID cardId, UUID userId, UpdateCardRequest request) {
         Card card = requireCard(cardId);
-        Board board = guard.requireBoardRole(card.getBoardId(), userId, WorkspaceRole.MEMBER);
+        Board board = requireCardEditor(card, userId);
         checkVersion(card, request.version());
         if (request.assigneeId() != null
                 && members.findByWorkspaceIdAndUserId(board.getWorkspaceId(), request.assigneeId()).isEmpty()) {
@@ -79,7 +79,7 @@ public class CardService {
     @Transactional
     public CardResponse move(UUID cardId, UUID userId, MoveCardRequest request) {
         Card card = requireCard(cardId);
-        guard.requireBoardRole(card.getBoardId(), userId, WorkspaceRole.MEMBER);
+        requireCardEditor(card, userId);
         lockBoard(card.getBoardId());
         checkVersion(card, request.version());
         BoardColumn target = requireColumn(card.getBoardId(), request.columnId());
@@ -113,7 +113,7 @@ public class CardService {
     @Transactional
     public void delete(UUID cardId, UUID userId) {
         Card card = requireCard(cardId);
-        guard.requireBoardRole(card.getBoardId(), userId, WorkspaceRole.MEMBER);
+        requireCardEditor(card, userId);
         lockBoard(card.getBoardId());
         cards.delete(card);
         activity.record(card.getBoardId(), userId, ActivityType.CARD_DELETED,
@@ -122,6 +122,15 @@ public class CardService {
 
     private Card requireCard(UUID cardId) {
         return cards.findById(cardId).orElseThrow(() -> new NotFoundException("Card not found"));
+    }
+
+    /** Outsiders get the same answer as for a card that doesn't exist, so card ids can't be probed. */
+    private Board requireCardEditor(Card card, UUID userId) {
+        try {
+            return guard.requireBoardRole(card.getBoardId(), userId, WorkspaceRole.MEMBER);
+        } catch (NotFoundException e) {
+            throw new NotFoundException("Card not found");
+        }
     }
 
     private void lockBoard(UUID boardId) {
