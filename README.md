@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/MironescuOctavian/tasklane/actions/workflows/ci.yml/badge.svg)](https://github.com/MironescuOctavian/tasklane/actions/workflows/ci.yml)
 
+> 🚧 **Work in progress.** The backend works and is tested. There is no front end or public demo yet;
+> see the [roadmap](#roadmap) for what comes next.
+
 A backend for **real-time team Kanban boards**. Teams share workspaces, members get roles, and
 everyone looking at a board sees cards appear and move live, without refreshing.
 
